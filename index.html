@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Finance Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080808;--bg2:#111;--bg3:#181818;--bg4:#222;--border:#2a2a2a;
+  --yellow:#f5c518;--pink:#ff6eb4;--purple:#b06cff;
+  --green:#4ade80;--red:#f87171;--orange:#fb923c;
+  --text:#e8e8e8;--muted:#555;--muted2:#777;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow-x:hidden;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* APP SHELL */
+.app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;min-height:100vh;}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:30px;height:30px;background:var(--yellow);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#000;letter-spacing:-0.05em;}
+.logo-text{font-size:14px;font-weight:800;letter-spacing:0.02em;}
+.logo-text em{color:var(--yellow);font-style:normal;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.sync-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);}
+.sync-btn{display:flex;align-items:center;gap:7px;background:var(--yellow);color:#000;border:none;padding:8px 16px;border-radius:6px;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .2s;letter-spacing:.03em;}
+.sync-btn:hover{background:#ffd740;transform:translateY(-1px);}
+.sync-btn.busy{opacity:.6;pointer-events:none;}
+
+/* SIDEBAR */
+aside{border-right:1px solid var(--border);background:var(--bg);padding:20px 0;position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto;}
+.nav-section{padding:0 14px;margin-bottom:6px;}
+.nav-label{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;padding:10px 8px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted2);transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:rgba(245,197,24,.08);color:var(--yellow);}
+.nav-item .icon{font-size:15px;width:20px;text-align:center;}
+.nav-divider{height:1px;background:var(--border);margin:10px 14px;}
+
+/* MAIN */
+main{padding:28px;overflow-y:auto;}
+.panel{display:none;animation:fadeIn .2s ease;}
+.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* TYPOGRAPHY */
+.page-title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:24px;}
+.page-title span{color:var(--purple);}
+.section-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;}
+.card-sm{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.mb-16{margin-bottom:16px;}
+.mb-24{margin-bottom:24px;}
+
+/* STAT CARDS */
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;}
+.stat-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+.stat-val{font-size:24px;font-weight:800;letter-spacing:-.02em;}
+.stat-val.yellow{color:var(--yellow);}
+.stat-val.pink{color:var(--pink);}
+.stat-val.purple{color:var(--purple);}
+.stat-val.green{color:var(--green);}
+.stat-val.red{color:var(--red);}
+.stat-sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* PROGRESS BAR */
+.progress-wrap{background:var(--bg4);border-radius:4px;height:6px;overflow:hidden;margin:8px 0;}
+.progress-bar{height:100%;border-radius:4px;transition:width .5s ease;}
+.progress-bar.yellow{background:var(--yellow);}
+.progress-bar.green{background:var(--green);}
+.progress-bar.red{background:var(--red);}
+.progress-bar.pink{background:var(--pink);}
+.progress-bar.purple{background:var(--purple);}
+.progress-bar.orange{background:var(--orange);}
+
+/* FORM */
+.form-row{display:grid;gap:12px;margin-bottom:12px;}
+.form-row.cols-2{grid-template-columns:1fr 1fr;}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.form-input,.form-select,.form-textarea{background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:9px 12px;outline:none;transition:border-color .2s;width:100%;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--purple);}
+.form-select option{background:var(--bg3);}
+.form-textarea{resize:vertical;min-height:70px;}
+
+/* BUTTONS */
+.btn{padding:9px 18px;border-radius:6px;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .2s;letter-spacing:.03em;}
+.btn-yellow{background:var(--yellow);color:#000;}
+.btn-yellow:hover{background:#ffd740;}
+.btn-pink{background:var(--pink);color:#fff;}
+.btn-pink:hover{background:#ff85c0;}
+.btn-purple{background:var(--purple);color:#fff;}
+.btn-purple:hover{background:#c47fff;}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+.btn-outline:hover{border-color:var(--purple);color:var(--purple);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-sm{padding:6px 12px;font-size:11px;}
+.btn-row{display:flex;gap:8px;margin-top:14px;}
+
+/* TRANSACTION LIST */
+.txn-list{display:flex;flex-direction:column;gap:8px;}
+.txn-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;transition:all .15s;}
+.txn-item:hover{border-color:var(--border);background:var(--bg4);}
+.txn-left{display:flex;align-items:center;gap:12px;}
+.txn-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.txn-info{}
+.txn-name{font-size:13px;font-weight:600;margin-bottom:2px;}
+.txn-meta{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);}
+.txn-amount{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;}
+.txn-amount.income{color:var(--green);}
+.txn-amount.expense{color:var(--red);}
+.txn-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:4px;opacity:0;transition:opacity .15s;}
+.txn-item:hover .txn-del{opacity:1;}
+
+/* CATEGORY BARS */
+.cat-row{margin-bottom:14px;}
+.cat-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.cat-name{font-size:12px;font-weight:600;}
+.cat-amounts{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);}
+.cat-warn{font-size:10px;color:var(--orange);font-family:'DM Mono',monospace;}
+
+/* INVESTMENT */
+.inv-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:8px;}
+.inv-left{}
+.inv-type{font-size:13px;font-weight:700;margin-bottom:2px;}
+.inv-date{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);}
+.inv-right{text-align:right;}
+.inv-invested{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);margin-bottom:4px;}
+.inv-current{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;}
+.inv-gain{font-family:'DM Mono',monospace;font-size:11px;margin-top:2px;}
+.inv-gain.pos{color:var(--green);}
+.inv-gain.neg{color:var(--red);}
+.inv-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;margin-left:12px;opacity:0;transition:opacity .15s;}
+.inv-item:hover .inv-del{opacity:1;}
+
+/* QUICK ADD FLOAT */
+.quick-add-fab{position:fixed;bottom:28px;right:28px;width:52px;height:52px;background:var(--yellow);border:none;border-radius:50%;font-size:24px;color:#000;cursor:pointer;z-index:200;box-shadow:0 4px 20px rgba(245,197,24,.3);transition:all .2s;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.quick-add-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(245,197,24,.4);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:26px;position:relative;}
+.modal-title{font-size:16px;font-weight:800;margin-bottom:20px;}
+.modal-close{position:absolute;top:14px;right:14px;background:var(--bg4);border:none;color:var(--muted);width:30px;height:30px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.modal-close:hover{color:var(--text);}
+.tab-row{display:flex;gap:4px;margin-bottom:20px;}
+.tab-btn{flex:1;padding:8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:600;font-size:12px;cursor:pointer;transition:all .15s;}
+.tab-btn.active{background:rgba(245,197,24,.1);border-color:var(--yellow);color:var(--yellow);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 20px;font-family:'DM Mono',monospace;font-size:12px;z-index:400;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.toast.ok{border-color:var(--green);color:var(--green);}
+.toast.err{border-color:var(--red);color:var(--red);}
+.toast.warn{border-color:var(--yellow);color:var(--yellow);}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-family:'DM Mono',monospace;font-size:10px;font-weight:500;}
+.badge-yellow{background:rgba(245,197,24,.12);color:var(--yellow);}
+.badge-pink{background:rgba(255,110,180,.12);color:var(--pink);}
+.badge-purple{background:rgba(176,108,255,.12);color:var(--purple);}
+.badge-green{background:rgba(74,222,128,.12);color:var(--green);}
+.badge-red{background:rgba(248,113,113,.12);color:var(--red);}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:20px 0;}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;}
+
+/* SAVINGS GOAL */
+.goal-display{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.goal-label{font-size:13px;font-weight:600;}
+.goal-pct{font-family:'DM Mono',monospace;font-size:18px;font-weight:500;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .app{grid-template-columns:1fr;}
+  aside{display:none;}
+  .grid-3,.grid-4{grid-template-columns:1fr 1fr;}
+  .form-row.cols-3{grid-template-columns:1fr 1fr;}
+}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">₹</div>
+    <div class="logo-text">Finance<em>Tracker</em></div>
+  </div>
+  <div class="topbar-right">
+    <span class="sync-time" id="sync-time">not synced</span>
+    <button class="sync-btn" id="sync-btn" onclick="syncAll()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+      Save & Sync
+    </button>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside>
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <button class="nav-item active" onclick="showPanel('dashboard')"><span class="icon">🏠</span> Dashboard</button>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-section">
+    <div class="nav-label">Money</div>
+    <button class="nav-item" onclick="showPanel('income')"><span class="icon">💰</span> Income</button>
+    <button class="nav-item" onclick="showPanel('spending')"><span class="icon">💸</span> Spending</button>
+    <button class="nav-item" onclick="showPanel('budget')"><span class="icon">📊</span> Budget</button>
+  </div>
+  <div class="nav-divider"></div>
+  <div class="nav-section">
+    <div class="nav-label">Growth</div>
+    <button class="nav-item" onclick="showPanel('investments')"><span class="icon">📈</span> Investments</button>
+    <button class="nav-item" onclick="showPanel('savings')"><span class="icon">🎯</span> Savings</button>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main>
+
+<!-- DASHBOARD -->
+<div class="panel active" id="panel-dashboard">
+  <div class="page-title">Dashboard <span>Overview</span></div>
+  <div class="grid-3 mb-16" id="dash-stats"></div>
+  <div class="grid-2 mb-16">
+    <div class="card">
+      <div class="section-label">Monthly Savings Goal</div>
+      <div class="goal-display">
+        <div class="goal-label" id="dash-goal-label">—</div>
+        <div class="goal-pct" id="dash-goal-pct" style="color:var(--yellow)">—</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar yellow" id="dash-goal-bar" style="width:0%"></div></div>
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:6px;" id="dash-goal-sub"></div>
+    </div>
+    <div class="card">
+      <div class="section-label">Weekly Budget</div>
+      <div class="goal-display">
+        <div class="goal-label" id="dash-week-label">—</div>
+        <div class="goal-pct" id="dash-week-pct" style="color:var(--pink)">—</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar pink" id="dash-week-bar" style="width:0%"></div></div>
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:6px;" id="dash-week-sub"></div>
+    </div>
+  </div>
+  <div class="card mb-16">
+    <div class="section-label" style="margin-bottom:16px;">Recent Transactions</div>
+    <div id="dash-recent"></div>
+  </div>
+</div>
+
+<!-- INCOME -->
+<div class="panel" id="panel-income">
+  <div class="page-title">Income <span>Log</span></div>
+  <div class="card mb-24">
+    <div class="section-label">Add Income</div>
+    <div class="form-row cols-2">
+      <div class="form-group">
+        <label class="form-label">Source</label>
+        <input type="text" class="form-input" id="inc-source" placeholder="e.g. Internship at XYZ" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="inc-cat">
+          <option>Internship</option><option>Freelance</option><option>Family</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row cols-2">
+      <div class="form-group">
+        <label class="form-label">Amount (₹)</label>
+        <input type="number" class="form-input" id="inc-amount" placeholder="0" min="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="inc-date" />
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn btn-yellow" onclick="addIncome()">Add Income</button></div>
+  </div>
+  <div class="grid-2 mb-24">
+    <div class="stat-card"><div class="stat-label">This Month Total</div><div class="stat-val green" id="inc-month-total">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">All Time Total</div><div class="stat-val yellow" id="inc-all-total">₹0</div></div>
+  </div>
+  <div class="section-label">Income History</div>
+  <div class="txn-list" id="inc-list"></div>
+</div>
+
+<!-- SPENDING -->
+<div class="panel" id="panel-spending">
+  <div class="page-title">Spending <span>Tracker</span></div>
+  <div class="card mb-24">
+    <div class="section-label">Log Expense</div>
+    <div class="form-row cols-3">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="exp-cat">
+          <option>Junk</option><option>Coffee</option><option>Transport</option>
+          <option>Subscriptions</option><option>College/Education</option>
+          <option>Clothing</option><option>Self Care</option>
+          <option>Eating Out</option><option>Miscellaneous</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount (₹)</label>
+        <input type="number" class="form-input" id="exp-amount" placeholder="0" min="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="exp-date" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Note (optional)</label>
+        <input type="text" class="form-input" id="exp-note" placeholder="Quick description..." />
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn btn-pink" onclick="addExpense()">Log Expense</button></div>
+  </div>
+  <div class="grid-2 mb-24">
+    <div class="stat-card"><div class="stat-label">Spent This Month</div><div class="stat-val red" id="exp-month-total">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">Transactions</div><div class="stat-val pink" id="exp-month-count">0</div></div>
+  </div>
+  <div class="card mb-24">
+    <div class="section-label" style="margin-bottom:16px;">Spending by Category</div>
+    <div id="exp-cat-breakdown"></div>
+  </div>
+  <div class="section-label">Expense History</div>
+  <div class="txn-list" id="exp-list"></div>
+</div>
+
+<!-- BUDGET -->
+<div class="panel" id="panel-budget">
+  <div class="page-title">Budget <span>Planner</span></div>
+  <div class="grid-2 mb-24">
+    <div class="card">
+      <div class="section-label">Monthly Budget</div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">Total Monthly Budget (₹)</label>
+        <input type="number" class="form-input" id="budget-monthly" placeholder="e.g. 15000" min="0" oninput="saveBudgetLive()" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Weekly Budget (₹)</label>
+        <input type="number" class="form-input" id="budget-weekly" placeholder="e.g. 3500" min="0" oninput="saveBudgetLive()" />
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label">Monthly Overview</div>
+      <div id="budget-overview"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-label" style="margin-bottom:16px;">Per Category Budget</div>
+    <div id="budget-cat-rows"></div>
+  </div>
+</div>
+
+<!-- INVESTMENTS -->
+<div class="panel" id="panel-investments">
+  <div class="page-title">Investments <span>Portfolio</span></div>
+  <div class="card mb-24">
+    <div class="section-label">Add Investment</div>
+    <div class="form-row cols-2">
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <input type="text" class="form-input" id="inv-type" placeholder="e.g. Stocks, Crypto, FD..." />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="inv-date" />
+      </div>
+    </div>
+    <div class="form-row cols-2">
+      <div class="form-group">
+        <label class="form-label">Amount Invested (₹)</label>
+        <input type="number" class="form-input" id="inv-invested" placeholder="0" min="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Current Value (₹)</label>
+        <input type="number" class="form-input" id="inv-current" placeholder="0" min="0" />
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn btn-purple" onclick="addInvestment()">Add Investment</button></div>
+  </div>
+  <div class="grid-3 mb-24">
+    <div class="stat-card"><div class="stat-label">Total Invested</div><div class="stat-val yellow" id="inv-total-inv">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">Current Value</div><div class="stat-val purple" id="inv-total-cur">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">Total Gain/Loss</div><div class="stat-val" id="inv-total-gain">₹0</div></div>
+  </div>
+  <div class="section-label">Portfolio</div>
+  <div id="inv-list"></div>
+</div>
+
+<!-- SAVINGS -->
+<div class="panel" id="panel-savings">
+  <div class="page-title">Savings <span>Goal</span></div>
+  <div class="card mb-24">
+    <div class="section-label">Set Monthly Savings Goal</div>
+    <div class="form-row cols-2">
+      <div class="form-group">
+        <label class="form-label">Savings Goal (₹)</label>
+        <input type="number" class="form-input" id="savings-goal-input" placeholder="e.g. 5000" min="0" oninput="saveSavingsGoal()" />
+      </div>
+    </div>
+  </div>
+  <div class="grid-2 mb-24">
+    <div class="stat-card"><div class="stat-label">Income This Month</div><div class="stat-val green" id="sav-income">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">Spent This Month</div><div class="stat-val red" id="sav-spent">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">Actual Savings</div><div class="stat-val yellow" id="sav-actual">₹0</div></div>
+    <div class="stat-card"><div class="stat-label">Goal</div><div class="stat-val purple" id="sav-goal-disp">₹0</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Savings Progress</div>
+    <div class="goal-display" style="margin-top:12px;">
+      <div id="sav-status-label" style="font-size:14px;font-weight:700;"></div>
+      <div id="sav-pct" style="font-family:'DM Mono',monospace;font-size:20px;font-weight:600;"></div>
+    </div>
+    <div class="progress-wrap" style="height:10px;"><div class="progress-bar green" id="sav-bar" style="width:0%"></div></div>
+    <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:8px;" id="sav-sub"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- QUICK ADD FAB -->
+<button class="quick-add-fab" onclick="openQuickAdd()" title="Quick Add Transaction">+</button>
+
+<!-- QUICK ADD MODAL -->
+<div class="modal-overlay" id="modal-quickadd">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-quickadd')">✕</button>
+    <div class="modal-title">Quick Add</div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="qa-tab-income" onclick="switchQATab('income')">💰 Income</button>
+      <button class="tab-btn" id="qa-tab-expense" onclick="switchQATab('expense')">💸 Expense</button>
+    </div>
+    <div id="qa-income-form">
+      <div class="form-row cols-2">
+        <div class="form-group"><label class="form-label">Source</label><input type="text" class="form-input" id="qa-inc-source" placeholder="Source..." /></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-select" id="qa-inc-cat"><option>Internship</option><option>Freelance</option><option>Family</option><option>Other</option></select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" class="form-input" id="qa-inc-amount" placeholder="0" /></div>
+        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="qa-inc-date" /></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-yellow" onclick="qaAddIncome()">Add Income</button></div>
+    </div>
+    <div id="qa-expense-form" style="display:none;">
+      <div class="form-row cols-2">
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-select" id="qa-exp-cat">
+            <option>Junk</option><option>Coffee</option><option>Transport</option>
+            <option>Subscriptions</option><option>College/Education</option>
+            <option>Clothing</option><option>Self Care</option><option>Eating Out</option><option>Miscellaneous</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Amount (₹)</label><input type="number" class="form-input" id="qa-exp-amount" placeholder="0" /></div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group"><label class="form-label">Note</label><input type="text" class="form-input" id="qa-exp-note" placeholder="Optional..." /></div>
+        <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="qa-exp-date" /></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-pink" onclick="qaAddExpense()">Log Expense</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────
+const AW_ENDPOINT = 'https://cloud.appwrite.io/v1';
+const PROJECT_ID  = '69a7448a002fc5074132';
+const DB_ID       = '69a74521003636c06877';
+const COL_ID      = 'finance_tracker';
+const DOC_ID      = 'finance_main';
+
+// ─── STATE ───────────────────────────────────────────────────────
+let transactions = []; // {id,type:'income'|'expense',source,category,amount,date,note}
+let budgets      = { monthly:0, weekly:0, cats:{} };
+let investments  = []; // {id,type,invested,current,date}
+let savings      = { goal:0 };
+
+const EXPENSE_CATS = ['Junk','Coffee','Transport','Subscriptions','College/Education','Clothing','Self Care','Eating Out','Miscellaneous'];
+const CAT_ICONS = {
+  'Junk':'🍔','Coffee':'☕','Transport':'🚌','Subscriptions':'📱',
+  'College/Education':'📚','Clothing':'👗','Self Care':'💆','Eating Out':'🍽️','Miscellaneous':'📦',
+  'Internship':'💼','Freelance':'💻','Family':'👨‍👩‍👧','Other':'💵'
+};
+const CAT_COLORS = ['#f5c518','#ff6eb4','#b06cff','#4ade80','#fb923c','#60a5fa','#f87171','#a3e635','#e879f9'];
+
+// ─── UTILS ───────────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2,10);
+const today = () => new Date().toISOString().split('T')[0];
+const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const thisMonth = () => new Date().toISOString().slice(0,7);
+
+function monthTxns(type) {
+  const m = thisMonth();
+  return transactions.filter(t => t.type === type && t.date.startsWith(m));
+}
+function sumAmount(arr) { return arr.reduce((s,t)=>s+Number(t.amount),0); }
+
+function thisWeekDates() {
+  const now = new Date();
+  const day = now.getDay();
+  const mon = new Date(now); mon.setDate(now.getDate() - (day===0?6:day-1));
+  const sun = new Date(mon); sun.setDate(mon.getDate()+6);
+  return [mon.toISOString().split('T')[0], sun.toISOString().split('T')[0]];
+}
+function weekExpenses() {
+  const [s,e] = thisWeekDates();
+  return transactions.filter(t => t.type==='expense' && t.date>=s && t.date<=e);
+}
+
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast ${type} show`;
+  setTimeout(()=>el.className='toast',2800);
+}
+
+// ─── PANELS ──────────────────────────────────────────────────────
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  const idx = ['dashboard','income','spending','budget','investments','savings'].indexOf(name);
+  document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
+  renders[name]?.();
+}
+
+// ─── INCOME ──────────────────────────────────────────────────────
+function addIncome(src,cat,amt,date) {
+  src  = src  || document.getElementById('inc-source').value.trim();
+  cat  = cat  || document.getElementById('inc-cat').value;
+  amt  = amt  || parseFloat(document.getElementById('inc-amount').value);
+  date = date || document.getElementById('inc-date').value;
+  if (!src||!amt||!date) { toast('Fill all fields','err'); return; }
+  transactions.unshift({id:uid(),type:'income',source:src,category:cat,amount:amt,date,note:''});
+  document.getElementById('inc-source').value='';
+  document.getElementById('inc-amount').value='';
+  document.getElementById('inc-date').value=today();
+  renderIncome(); renderDashboard(); renderSavings();
+  toast('Income added ✓');
+}
+
+function renderIncome() {
+  const monthInc = monthTxns('income');
+  const allInc = transactions.filter(t=>t.type==='income');
+  document.getElementById('inc-month-total').textContent = fmt(sumAmount(monthInc));
+  document.getElementById('inc-all-total').textContent   = fmt(sumAmount(allInc));
+  const list = document.getElementById('inc-list');
+  if (!allInc.length) { list.innerHTML='<div class="empty">No income logged yet.</div>'; return; }
+  list.innerHTML = allInc.map(t=>`
+    <div class="txn-item">
+      <div class="txn-left">
+        <div class="txn-icon" style="background:rgba(74,222,128,.1)">${CAT_ICONS[t.category]||'💵'}</div>
+        <div class="txn-info">
+          <div class="txn-name">${t.source}</div>
+          <div class="txn-meta">${t.date} · <span class="badge badge-green">${t.category}</span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="txn-amount income">${fmt(t.amount)}</div>
+        <button class="txn-del" onclick="deleteTxn('${t.id}','income')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ─── SPENDING ────────────────────────────────────────────────────
+function addExpense(cat,amt,date,note) {
+  cat  = cat  || document.getElementById('exp-cat').value;
+  amt  = amt  || parseFloat(document.getElementById('exp-amount').value);
+  date = date || document.getElementById('exp-date').value;
+  note = note || document.getElementById('exp-note').value.trim();
+  if (!amt||!date) { toast('Fill amount and date','err'); return; }
+  transactions.unshift({id:uid(),type:'expense',source:'',category:cat,amount:amt,date,note});
+  document.getElementById('exp-amount').value='';
+  document.getElementById('exp-note').value='';
+  document.getElementById('exp-date').value=today();
+  renderSpending(); renderDashboard(); renderBudget(); renderSavings();
+  checkBudgetWarnings(cat);
+  toast('Expense logged ✓');
+}
+
+function checkBudgetWarnings(cat) {
+  const limit = budgets.cats[cat];
+  if (!limit) return;
+  const spent = sumAmount(monthTxns('expense').filter(t=>t.category===cat));
+  const pct = spent/limit;
+  if (pct>=1) toast(`⚠️ ${cat} budget exceeded!`,'err');
+  else if (pct>=0.8) toast(`⚠️ ${cat} at ${Math.round(pct*100)}% of budget`,'warn');
+}
+
+function renderSpending() {
+  const monthExp = monthTxns('expense');
+  const allExp = transactions.filter(t=>t.type==='expense');
+  document.getElementById('exp-month-total').textContent = fmt(sumAmount(monthExp));
+  document.getElementById('exp-month-count').textContent = monthExp.length;
+
+  // Category breakdown
+  const breakdown = document.getElementById('exp-cat-breakdown');
+  const catTotals = {};
+  monthExp.forEach(t=>{ catTotals[t.category]=(catTotals[t.category]||0)+Number(t.amount); });
+  const maxVal = Math.max(...Object.values(catTotals),1);
+  if (!Object.keys(catTotals).length) { breakdown.innerHTML='<div class="empty">No expenses this month.</div>'; }
+  else {
+    breakdown.innerHTML = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([cat,val],i)=>`
+      <div class="cat-row">
+        <div class="cat-header">
+          <span class="cat-name">${CAT_ICONS[cat]||'📦'} ${cat}</span>
+          <span class="cat-amounts">${fmt(val)}</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${Math.round(val/maxVal*100)}%;background:${CAT_COLORS[i%CAT_COLORS.length]}"></div></div>
+      </div>`).join('');
+  }
+
+  // History
+  const list = document.getElementById('exp-list');
+  if (!allExp.length) { list.innerHTML='<div class="empty">No expenses logged yet.</div>'; return; }
+  list.innerHTML = allExp.map(t=>`
+    <div class="txn-item">
+      <div class="txn-left">
+        <div class="txn-icon" style="background:rgba(248,113,113,.1)">${CAT_ICONS[t.category]||'📦'}</div>
+        <div class="txn-info">
+          <div class="txn-name">${t.note||t.category}</div>
+          <div class="txn-meta">${t.date} · <span class="badge badge-pink">${t.category}</span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="txn-amount expense">-${fmt(t.amount)}</div>
+        <button class="txn-del" onclick="deleteTxn('${t.id}','spending')">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function deleteTxn(id, rerender) {
+  transactions = transactions.filter(t=>t.id!==id);
+  if (rerender==='income') renderIncome();
+  else renderSpending();
+  renderDashboard(); renderBudget(); renderSavings();
+  toast('Deleted','warn');
+}
+
+// ─── BUDGET ──────────────────────────────────────────────────────
+function saveBudgetLive() {
+  budgets.monthly = parseFloat(document.getElementById('budget-monthly').value)||0;
+  budgets.weekly  = parseFloat(document.getElementById('budget-weekly').value)||0;
+  renderBudget();
+}
+
+function renderBudget() {
+  // Load inputs if not focused
+  if (document.getElementById('budget-monthly')!==document.activeElement)
+    document.getElementById('budget-monthly').value = budgets.monthly||'';
+  if (document.getElementById('budget-weekly')!==document.activeElement)
+    document.getElementById('budget-weekly').value = budgets.weekly||'';
+
+  const monthExp = monthTxns('expense');
+  const totalSpent = sumAmount(monthExp);
+  const left = budgets.monthly - totalSpent;
+  const pct = budgets.monthly ? Math.min(totalSpent/budgets.monthly*100,100) : 0;
+  const barColor = pct>=100?'red':pct>=80?'orange':'pink';
+
+  document.getElementById('budget-overview').innerHTML = `
+    <div class="stat-label" style="margin-bottom:8px;">Spent vs Budget</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span style="font-family:'DM Mono',monospace;font-size:13px;">${fmt(totalSpent)} spent</span>
+      <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--muted)">${fmt(budgets.monthly)} limit</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar ${barColor}" style="width:${pct}%"></div></div>
+    <div style="font-family:'DM Mono',monospace;font-size:11px;margin-top:6px;color:${left<0?'var(--red)':'var(--muted)'}">
+      ${left>=0?fmt(left)+' remaining':fmt(Math.abs(left))+' over budget ⚠️'}
+    </div>`;
+
+  // Per category
+  const catRows = document.getElementById('budget-cat-rows');
+  catRows.innerHTML = EXPENSE_CATS.map(cat => {
+    const spent = sumAmount(monthExp.filter(t=>t.category===cat));
+    const limit = budgets.cats[cat]||0;
+    const pct2 = limit ? Math.min(spent/limit*100,100) : 0;
+    const color2 = pct2>=100?'red':pct2>=80?'orange':'purple';
+    const warn = limit && pct2>=80 && pct2<100 ? '<span class="cat-warn">⚠️ 80%+ used</span>' : '';
+    const over = limit && spent>limit ? '<span class="cat-warn">⚠️ Over budget!</span>' : '';
+    return `
+    <div class="cat-row">
+      <div class="cat-header">
+        <span class="cat-name">${CAT_ICONS[cat]||'📦'} ${cat}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${warn}${over}
+          <span class="cat-amounts">${fmt(spent)} / </span>
+          <input type="number" style="width:90px;background:var(--bg4);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;padding:3px 7px;outline:none;"
+            placeholder="set limit" value="${budgets.cats[cat]||''}"
+            onchange="budgets.cats['${cat}']=parseFloat(this.value)||0;renderBudget();" />
+        </div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar ${color2}" style="width:${pct2}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ─── INVESTMENTS ─────────────────────────────────────────────────
+function addInvestment() {
+  const type = document.getElementById('inv-type').value.trim();
+  const invested = parseFloat(document.getElementById('inv-invested').value)||0;
+  const current  = parseFloat(document.getElementById('inv-current').value)||0;
+  const date = document.getElementById('inv-date').value;
+  if (!type||!invested||!date) { toast('Fill all fields','err'); return; }
+  investments.unshift({id:uid(),type,invested,current,date});
+  document.getElementById('inv-type').value='';
+  document.getElementById('inv-invested').value='';
+  document.getElementById('inv-current').value='';
+  document.getElementById('inv-date').value=today();
+  renderInvestments();
+  toast('Investment added ✓');
+}
+
+function renderInvestments() {
+  const totalInv = investments.reduce((s,i)=>s+Number(i.invested),0);
+  const totalCur = investments.reduce((s,i)=>s+Number(i.current),0);
+  const gain = totalCur - totalInv;
+  document.getElementById('inv-total-inv').textContent = fmt(totalInv);
+  document.getElementById('inv-total-cur').textContent = fmt(totalCur);
+  const gainEl = document.getElementById('inv-total-gain');
+  gainEl.textContent = (gain>=0?'+':'')+fmt(gain);
+  gainEl.style.color = gain>=0?'var(--green)':'var(--red)';
+
+  const list = document.getElementById('inv-list');
+  if (!investments.length) { list.innerHTML='<div class="empty">No investments logged yet.</div>'; return; }
+  list.innerHTML = investments.map(inv=>{
+    const g = Number(inv.current)-Number(inv.invested);
+    const gPct = inv.invested ? ((g/inv.invested)*100).toFixed(1) : 0;
+    return `
+    <div class="inv-item">
+      <div class="inv-left">
+        <div class="inv-type">📈 ${inv.type}</div>
+        <div class="inv-date">${inv.date}</div>
+      </div>
+      <div class="inv-right">
+        <div class="inv-invested">Invested: ${fmt(inv.invested)}</div>
+        <div class="inv-current" style="color:var(--purple)">${fmt(inv.current)}</div>
+        <div class="inv-gain ${g>=0?'pos':'neg'}">${g>=0?'▲':'▼'} ${fmt(Math.abs(g))} (${gPct}%)</div>
+      </div>
+      <button class="inv-del" onclick="deleteInv('${inv.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteInv(id) {
+  investments = investments.filter(i=>i.id!==id);
+  renderInvestments();
+  toast('Deleted','warn');
+}
+
+// ─── SAVINGS ─────────────────────────────────────────────────────
+function saveSavingsGoal() {
+  savings.goal = parseFloat(document.getElementById('savings-goal-input').value)||0;
+  renderSavings();
+}
+
+function renderSavings() {
+  if (document.getElementById('savings-goal-input')!==document.activeElement)
+    document.getElementById('savings-goal-input').value = savings.goal||'';
+  const income = sumAmount(monthTxns('income'));
+  const spent  = sumAmount(monthTxns('expense'));
+  const actual = income - spent;
+  const goal   = savings.goal;
+  const pct    = goal ? Math.min(actual/goal*100,100) : 0;
+  const hit    = actual >= goal && goal > 0;
+
+  document.getElementById('sav-income').textContent   = fmt(income);
+  document.getElementById('sav-spent').textContent    = fmt(spent);
+  document.getElementById('sav-actual').textContent   = fmt(actual);
+  document.getElementById('sav-goal-disp').textContent = fmt(goal);
+  document.getElementById('sav-bar').style.width = Math.max(0,pct)+'%';
+  document.getElementById('sav-bar').className = `progress-bar ${actual<0?'red':hit?'green':'yellow'}`;
+  document.getElementById('sav-pct').textContent = goal ? Math.round(pct)+'%' : '—';
+  document.getElementById('sav-pct').style.color = hit?'var(--green)':actual<0?'var(--red)':'var(--yellow)';
+  document.getElementById('sav-status-label').textContent = !goal ? 'Set a savings goal →' : hit ? '🎉 Goal achieved!' : actual<0 ? '⚠️ Spending exceeds income' : `₹${(goal-actual).toLocaleString('en-IN')} to go`;
+  document.getElementById('sav-sub').textContent = goal ? `Saved ${fmt(actual)} of ${fmt(goal)} goal this month` : 'Set a monthly savings goal above to track progress';
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────
+function renderDashboard() {
+  const income = sumAmount(monthTxns('income'));
+  const spent  = sumAmount(monthTxns('expense'));
+  const net    = income - spent;
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Income This Month</div><div class="stat-val green">${fmt(income)}</div></div>
+    <div class="stat-card"><div class="stat-label">Spent This Month</div><div class="stat-val red">${fmt(spent)}</div></div>
+    <div class="stat-card"><div class="stat-label">Net Savings</div><div class="stat-val ${net>=0?'yellow':'red'}">${fmt(net)}</div></div>`;
+
+  // Goal progress
+  const goal = savings.goal;
+  const actual = income - spent;
+  const pct = goal ? Math.min(Math.max(actual/goal*100,0),100) : 0;
+  document.getElementById('dash-goal-label').textContent = goal ? `${fmt(actual)} saved of ${fmt(goal)}` : 'No goal set';
+  document.getElementById('dash-goal-pct').textContent = goal ? Math.round(pct)+'%' : '—';
+  document.getElementById('dash-goal-bar').style.width = pct+'%';
+  document.getElementById('dash-goal-sub').textContent = goal ? (actual>=goal?'🎉 Goal hit!': `₹${(goal-actual).toLocaleString('en-IN')} to reach goal`) : 'Set a goal in Savings tab';
+
+  // Weekly budget
+  const weekSpent = sumAmount(weekExpenses());
+  const wBudget = budgets.weekly;
+  const wPct = wBudget ? Math.min(weekSpent/wBudget*100,100) : 0;
+  document.getElementById('dash-week-label').textContent = wBudget ? `${fmt(weekSpent)} of ${fmt(wBudget)}` : 'No weekly budget set';
+  document.getElementById('dash-week-pct').textContent = wBudget ? Math.round(wPct)+'%' : '—';
+  document.getElementById('dash-week-bar').style.width = wPct+'%';
+  document.getElementById('dash-week-sub').textContent = wBudget ? (weekSpent>wBudget?'⚠️ Over weekly budget!':`${fmt(wBudget-weekSpent)} left this week`) : 'Set a budget in Budget tab';
+
+  // Recent transactions
+  const recent = transactions.slice(0,5);
+  const dashRecent = document.getElementById('dash-recent');
+  if (!recent.length) { dashRecent.innerHTML='<div class="empty">No transactions yet.</div>'; return; }
+  dashRecent.innerHTML = `<div class="txn-list">${recent.map(t=>`
+    <div class="txn-item">
+      <div class="txn-left">
+        <div class="txn-icon" style="background:${t.type==='income'?'rgba(74,222,128,.1)':'rgba(248,113,113,.1)'}">${CAT_ICONS[t.category]||'💵'}</div>
+        <div class="txn-info">
+          <div class="txn-name">${t.source||t.note||t.category}</div>
+          <div class="txn-meta">${t.date} · ${t.category}</div>
+        </div>
+      </div>
+      <div class="txn-amount ${t.type}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</div>
+    </div>`).join('')}</div>`;
+}
+
+// ─── QUICK ADD ───────────────────────────────────────────────────
+let qaTab = 'income';
+function openQuickAdd() {
+  document.getElementById('qa-inc-date').value = today();
+  document.getElementById('qa-exp-date').value = today();
+  document.getElementById('modal-quickadd').classList.add('open');
+}
+function switchQATab(tab) {
+  qaTab = tab;
+  document.getElementById('qa-income-form').style.display  = tab==='income'?'block':'none';
+  document.getElementById('qa-expense-form').style.display = tab==='expense'?'block':'none';
+  document.getElementById('qa-tab-income').className  = 'tab-btn'+(tab==='income'?' active':'');
+  document.getElementById('qa-tab-expense').className = 'tab-btn'+(tab==='expense'?' active':'');
+}
+function qaAddIncome() {
+  const src = document.getElementById('qa-inc-source').value.trim();
+  const cat = document.getElementById('qa-inc-cat').value;
+  const amt = parseFloat(document.getElementById('qa-inc-amount').value);
+  const date= document.getElementById('qa-inc-date').value;
+  if (!src||!amt||!date) { toast('Fill all fields','err'); return; }
+  transactions.unshift({id:uid(),type:'income',source:src,category:cat,amount:amt,date,note:''});
+  document.getElementById('qa-inc-source').value='';
+  document.getElementById('qa-inc-amount').value='';
+  closeModal('modal-quickadd');
+  renderDashboard(); renderIncome(); renderSavings();
+  toast('Income added ✓');
+}
+function qaAddExpense() {
+  const cat = document.getElementById('qa-exp-cat').value;
+  const amt = parseFloat(document.getElementById('qa-exp-amount').value);
+  const note= document.getElementById('qa-exp-note').value.trim();
+  const date= document.getElementById('qa-exp-date').value;
+  if (!amt||!date) { toast('Fill amount and date','err'); return; }
+  transactions.unshift({id:uid(),type:'expense',source:'',category:cat,amount:amt,date,note});
+  document.getElementById('qa-exp-amount').value='';
+  document.getElementById('qa-exp-note').value='';
+  closeModal('modal-quickadd');
+  renderDashboard(); renderSpending(); renderBudget(); renderSavings();
+  checkBudgetWarnings(cat);
+  toast('Expense logged ✓');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ─── RENDER MAP ──────────────────────────────────────────────────
+const renders = {
+  dashboard: renderDashboard,
+  income: renderIncome,
+  spending: renderSpending,
+  budget: renderBudget,
+  investments: renderInvestments,
+  savings: renderSavings,
+};
+
+// ─── APPWRITE ────────────────────────────────────────────────────
+async function awReq(method, path, body) {
+  const r = await fetch(`${AW_ENDPOINT}${path}`, {
+    method,
+    headers:{'Content-Type':'application/json','X-Appwrite-Project':PROJECT_ID},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.message||'Appwrite error');
+  return d;
+}
+
+async function ensureCollection() {
+  try {
+    await awReq('GET', `/databases/${DB_ID}/collections/${COL_ID}`);
+  } catch {
+    await awReq('POST', `/databases/${DB_ID}/collections`, {
+      collectionId: COL_ID, name:'finance_tracker',
+      permissions:['read("any")','write("any")'],
+    });
+    for (const key of ['transactions','budgets','investments','savings']) {
+      await awReq('POST', `/databases/${DB_ID}/collections/${COL_ID}/attributes/string`, {
+        key, size:1000000, required:false,
+      });
+      await new Promise(r=>setTimeout(r,1200));
+    }
+    await new Promise(r=>setTimeout(r,1500));
+  }
+}
+
+async function syncAll() {
+  const btn = document.getElementById('sync-btn');
+  btn.classList.add('busy');
+  btn.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin 1s linear infinite"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg> Syncing…`;
+  document.getElementById('sync-time').textContent='syncing…';
+  try {
+    await ensureCollection();
+    const payload = {
+      transactions: JSON.stringify(transactions),
+      budgets:      JSON.stringify(budgets),
+      investments:  JSON.stringify(investments),
+      savings:      JSON.stringify(savings),
+    };
+    try { await awReq('PATCH',`/databases/${DB_ID}/collections/${COL_ID}/documents/${DOC_ID}`,{data:payload}); }
+    catch { await awReq('POST',`/databases/${DB_ID}/collections/${COL_ID}/documents`,{documentId:DOC_ID,data:payload,permissions:['read("any")','write("any")']}); }
+    const t = new Date().toLocaleTimeString();
+    document.getElementById('sync-time').textContent=`synced ${t}`;
+    toast('Synced to Appwrite ✓','ok');
+  } catch(e) {
+    console.error(e);
+    document.getElementById('sync-time').textContent='sync failed';
+    toast(`Sync failed: ${e.message}`,'err');
+  }
+  btn.classList.remove('busy');
+  btn.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg> Save & Sync`;
+}
+
+async function loadData() {
+  try {
+    const doc = await awReq('GET',`/databases/${DB_ID}/collections/${COL_ID}/documents/${DOC_ID}`);
+    if (doc.transactions) transactions = JSON.parse(doc.transactions);
+    if (doc.budgets)      budgets      = JSON.parse(doc.budgets);
+    if (doc.investments)  investments  = JSON.parse(doc.investments);
+    if (doc.savings)      savings      = JSON.parse(doc.savings);
+    document.getElementById('sync-time').textContent='loaded from cloud';
+    toast('Data loaded ✓','ok');
+  } catch(e) { console.log('No existing data or Appwrite not configured:',e.message); }
+  renderDashboard(); renderIncome(); renderSpending(); renderBudget(); renderInvestments(); renderSavings();
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+document.getElementById('inc-date').value = today();
+document.getElementById('exp-date').value = today();
+document.getElementById('inv-date').value = today();
+loadData();
+</script>
+</body>
+</html>
